@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ГидроАтлас — Каспийское и Аральское моря</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    body { margin:0; display:flex; height:100vh; font-family:Arial,sans-serif; background:#0e0e0e; color:#fff; transition: all 0.3s; }
+    body.light { background:#f0f0f0; color:#111; }
+
+    #map { flex:1; height:100%; transition: all 0.3s; }
+
+    .info-panel { width:320px; background:#1c1c1c; border-left:2px solid #333; padding:20px; display:none; overflow-y:auto; transition: all 0.3s; }
+    body.light .info-panel { background:#fff; color:#111; border-left:2px solid #ccc; }
+
+    .search-box { position:absolute; z-index:999; top:20px; left:50%; transform:translateX(-50%); width:450px; display:flex; gap:5px; }
+    .search-input { flex:1; padding:12px 18px; border-radius:14px; border:none; outline:none; font-size:16px; background:#1e1e1e; color:#fff; box-shadow:0 0 10px #000; }
+    body.light .search-input { background:#fff; color:#111; box-shadow:0 0 10px #ccc; }
+    
+    .search-button { padding:12px 20px; border:none; background:#4fa3ff; color:#fff; border-radius:14px; cursor:pointer; font-size:16px; font-weight:bold; }
+    .search-button:hover { background:#3676c5; }
+
+    .lake-title { font-size:22px; font-weight:bold; margin-bottom:10px; color:#4fa3ff; display:flex; align-items:center; gap:8px; }
+    .eco-circle { width:16px; height:16px; border-radius:50%; display:inline-block; }
+    .eco-good { background:#28d67a; }
+    .eco-medium { background:#e6c12f; }
+    .eco-bad { background:#ff4e4e; }
+
+    .btn-more-info { margin-top:20px; background-color:#4fa3ff; color:white; border:none; padding:10px; cursor:pointer; border-radius:8px; width:100%; font-size:16px; }
+    .btn-more-info:hover { background-color:#3676c5; }
+
+    .full-info-panel { display:none; position:fixed; top:10%; left:50%; transform:translateX(-50%); background:#222; color:white; padding:30px; max-width:80%; max-height:70%; overflow-y:auto; z-index:1000; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.7); transition: all 0.3s; }
+    body.light .full-info-panel { background:#fff; color:#111; }
+
+    .full-info-panel img { max-width:100%; height:auto; margin-top:15px; cursor:pointer; }
+    .btn-close { background-color:#ff4e4e; color:white; border:none; padding:10px; cursor:pointer; border-radius:8px; width:100%; font-size:16px; }
+    .btn-close:hover { background-color:#c12e2e; }
+
+    .full-info-panel::-webkit-scrollbar { width:10px; }
+    .full-info-panel::-webkit-scrollbar-thumb { background:#888; border-radius:10px; }
+    .full-info-panel::-webkit-scrollbar-thumb:hover { background:#555; }
+
+    .photo-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-color:rgba(0,0,0,0.8); justify-content:center; align-items:center; z-index:2000; }
+    .photo-modal img { max-width:90%; max-height:90%; }
+    .close-modal { position:absolute; top:10px; right:10px; color:white; font-size:30px; cursor:pointer; }
+
+    .theme-toggle { position:absolute; top:20px; right:20px; z-index:1000; font-size:24px; cursor:pointer; }
+
+    .filter-toggle { position:absolute; top:20px; left:70px; z-index:1001; background:#1c1c1c; color:#fff; border:none; padding:10px 15px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:bold; }
+    body.light .filter-toggle { background:#fff; color:#111; border:1px solid #ccc; }
+    .filter-toggle:hover { background:#333; }
+    body.light .filter-toggle:hover { background:#f0f0f0; }
+
+    .filter-panel { position:absolute; top:70px; left:10px; background:#1c1c1c; padding:15px; z-index:1000; border-radius:10px; max-width:300px; overflow-y:auto; max-height:80%; transition: all 0.3s; }
+    body.light .filter-panel { background:#fff; color:#111; border:1px solid #ccc; }
+    .filter-panel h3 { margin-top:0; }
+    .filter-panel label { display:block; margin:5px 0 2px; }
+    .filter-panel select, .filter-panel input { width:100%; margin-bottom:10px; padding:6px; border-radius:6px; border:none; outline:none; }
+    body.light .filter-panel select, body.light .filter-panel input { border:1px solid #ccc; }
+    .filter-panel.hidden { display:none; }
+    
+    .filter-panel button { width:100%; padding:10px; background:#4fa3ff; color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:bold; }
+    .filter-panel button:hover { background:#3676c5; }
+
+
+
+
+
+
+    .priority-badge { 
+    padding: 8px 12px; 
+    border-radius: 6px; 
+    margin: 10px 0; 
+    font-weight: bold; 
+    text-align: center;
+    color: white;
+    }
+    .priority-critical { background: #ff0000; }
+    .priority-high { background: #ff6b00; }
+    .priority-medium { background: #ffd700; color: #333; }
+    .priority-low { background: #28d67a; }
+
+    .priority-list { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 8px; max-height: 200px; overflow-y: auto; }
+    body.light .priority-list { background: rgba(0,0,0,0.05); }
+    .priority-list-item { padding: 8px; margin: 5px 0; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .priority-list-item:hover { background: rgba(79, 163, 255, 0.2); }
+</style>
+</head>
+<body>
+
+<div class="search-box">
+    <input id="searchInput" class="search-input" type="text" placeholder="Поиск объекта...">
+    <button id="searchButton" class="search-button">Найти</button>
+</div>
+
+<button class="filter-toggle" id="filterToggle">🔍 Фильтры</button>
+
+<div id="map"></div>
+<div class="theme-toggle" id="themeToggle">🌙</div>
+
+<div class="filter-panel hidden" id="filterPanel">
+    <h3>Фильтры</h3>
+    <label>Область</label>
+    <select id="filterRegion"><option value="">Все</option></select>
+    <label>Тип водного ресурса</label>
+    <select id="filterType"><option value="">Все</option><option value="озеро">Озеро</option><option value="канал">Канал</option><option value="водохранилище">Водохранилище</option></select>
+    <label>Тип воды</label>
+    <select id="filterWater"><option value="">Все</option><option value="пресная">Пресная</option><option value="непресная">Непресная</option></select>
+    <label>Наличие фауны</label>
+    <select id="filterFauna"><option value="">Все</option><option value="true">Да</option><option value="false">Нет</option></select>
+    <label>Дата паспорта (от)</label>
+    <input type="date" id="filterDateFrom">
+    <label>Дата паспорта (до)</label>
+    <input type="date" id="filterDateTo">
+    <label>Состояние (1-5)</label>
+    <select id="filterCondition"><option value="">Все</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+    <h3>Сортировка</h3>
+    <label>Поле</label>
+    <select id="sortField"><option value="name">Название</option><option value="region">Область</option><option value="resourceType">Тип ресурса</option><option value="waterType">Тип воды</option><option value="fauna">Фауна</option><option value="passportDate">Дата паспорта</option><option value="technicalCondition">Состояние</option><option value="priorityScore">Приоритет</option></select>
+    <label>Направление</label>
+    <select id="sortDir"><option value="asc">По возрастанию</option><option value="desc">По убыванию</option></select>
+    <button id="applyFilters">Применить</button>
+
+    <button id="showPriorityList">📋 Список приоритетов</button>
+
+    <div class="priority-list" id="priorityListContainer" style="display:none;">
+        <h4 style="margin-top:0;">Объекты по приоритету:</h4>
+        <div id="priorityList"></div>
+    </div>
+</div>
+
+<div class="info-panel" id="infoPanel">
+    <div class="lake-title" id="lakeName"></div>
+    <div id="lakeInfo"></div>
+    <button id="btnMoreInfo" class="btn-more-info">Подробнее</button>
+</div>
+
+<div class="full-info-panel" id="fullInfoPanel">
+    <h2 id="fullLakeName"></h2>
+    <div id="fullLakeInfo"></div>
+    <div id="photoContainer"></div>
+    <button id="btnClose" class="btn-close">Закрыть</button>
+</div>
+
+<div class="photo-modal" id="photoModal">
+    <span class="close-modal" id="closeModal">&times;</span>
+    <img id="modalImage" src="" />
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Карта
+let darkTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{subdomains:'abcd', maxZoom:19});
+let lightTiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19});
+
+// Исходные объекты с расширенными данными
+const objects = [
+    {
+        type:"sea", name:"Каспийское море", region:"Каспийский регион",
+        resourceType:"озеро", waterType:"непресная", fauna:true,
+        passportDate:"2015-06-10", technicalCondition:3, pdf:"caspian_passport.pdf",
+        centerLat:42.0, centerLng:50.0, depth:"1025 м", area:"371,000 км²", eco:"bad",
+        description:`Каспийское море — крупнейшее замкнутое водоёмное в мире...`,
+        fullDescription:`Полная информация о Каспийском море...`,
+        photos:["photo1.jpg","photo2.jpg"]
+    },
+    {
+        type:"sea", name:"Аральское море", region:"Аральский регион",
+        resourceType:"озеро", waterType:"непресная", fauna:false,
+        passportDate:"2010-05-12", technicalCondition:4, pdf:"",
+        centerLat:45.0, centerLng:60.0, depth:"45 м", area:"68,000 км²", eco:"bad",
+        description:`Аральское море — одно из самых трагичных примеров...`,
+        fullDescription:`Полная информация об Аральском море...`,
+        photos:["aral1.jpg","aral2.jpg"]
+    },
+    {
+        type:"hydro", name:"Бухтарминская ГЭС", region:"Восточный Казахстан",
+        resourceType:"водохранилище", waterType:"пресная", fauna:true,
+        passportDate:"2005-08-20", technicalCondition:2, pdf:"bukhtarma.pdf",
+        centerLat:50.0, centerLng:85.0, eco:"medium",
+        description:"Бухтарминская ГЭС — гидроэлектростанция на реке Иртыш...",
+        fullDescription:"Полная информация о Бухтарминской ГЭС...",
+        photos:["ges1.jpg","ges2.jpg"]
+    }
+];
+
+// Функция расчета приоритета осмотра объекта
+function calculateInspectionPriority(obj) {
+    let priorityScore = 0;
+    
+    // Приоритет по экологическому статусу (основной фактор)
+    if (obj.eco === "bad") {
+        priorityScore += 100; // Красные объекты - высший приоритет
+    } else if (obj.eco === "medium") {
+        priorityScore += 50; // Желтые объекты - средний приоритет
+    } else if (obj.eco === "good") {
+        priorityScore += 10; // Зеленые объекты - низкий приоритет
+    }
+    
+    // Дополнительный приоритет по техническому состоянию (1-5, где 5 - худшее)
+    priorityScore += (obj.technicalCondition * 10);
+    
+    // Приоритет по давности паспорта (чем старше, тем выше приоритет)
+    const yearsSincePassport = new Date().getFullYear() - new Date(obj.passportDate).getFullYear();
+    priorityScore += (yearsSincePassport * 5);
+    
+    // Отсутствие фауны снижает приоритет
+    if (!obj.fauna) {
+        priorityScore -= 15;
+    }
+    
+    return priorityScore;
+}
+
+// Функция получения категории приоритета
+function getPriorityCategory(score) {
+    if (score >= 120) return { level: "Критический", color: "#ff0000" };
+    if (score >= 80) return { level: "Высокий", color: "#ff6b00" };
+    if (score >= 50) return { level: "Средний", color: "#ffd700" };
+    return { level: "Низкий", color: "#28d67a" };
+}
+
+// Функция сортировки объектов по приоритету
+function sortObjectsByPriority(objects) {
+    return objects.map(obj => ({
+        ...obj,
+        priorityScore: calculateInspectionPriority(obj)
+    })).sort((a, b) => b.priorityScore - a.priorityScore);
+}
+
+// Пример использования:
+// Предполагается, что у вас есть массив objects из вашего HTML
+
+// 1. Добавить приоритет ко всем объектам
+objects.forEach(obj => {
+    obj.priorityScore = calculateInspectionPriority(obj);
+    obj.priorityCategory = getPriorityCategory(obj.priorityScore);
+});
+
+// 2. Получить список объектов по приоритету
+const prioritizedList = sortObjectsByPriority(objects);
+
+// 3. Вывод списка приоритетов в консоль
+console.log("=== СПИСОК ПРИОРИТЕТОВ ОСМОТРА ===");
+prioritizedList.forEach((obj, index) => {
+    console.log(`${index + 1}. ${obj.name}`);
+    console.log(`   Приоритет: ${obj.priorityCategory.level} (${obj.priorityScore} баллов)`);
+    console.log(`   Экология: ${obj.eco}`);
+    console.log(`   Состояние: ${obj.technicalCondition}/5`);
+    console.log(`   Дата паспорта: ${obj.passportDate}`);
+    console.log("---");
+});
+
+// 4. Фильтр для получения только критических объектов
+const criticalObjects = prioritizedList.filter(obj => obj.priorityScore >= 120);
+console.log(`\nОбъекты с критическим приоритетом: ${criticalObjects.length}`);
+
+// 5. Функция для добавления индикатора приоритета в карточку объекта
+function addPriorityIndicator(obj) {
+    const category = obj.priorityCategory;
+    return `
+        <div style="background: ${category.color}; color: white; padding: 8px; border-radius: 6px; margin: 10px 0; font-weight: bold; text-align: center;">
+            🔔 Приоритет осмотра: ${category.level}
+            <br>
+            <small>Балл: ${obj.priorityScore}</small>
+        </div>
+    `;
+}
+
+// Экспорт функций для использования
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        calculateInspectionPriority,
+        getPriorityCategory,
+        sortObjectsByPriority,
+        addPriorityIndicator
+    };
+}
+
+// Карта
+const map = L.map("map").setView([48,67],5);
+darkTiles.addTo(map);
+let markers = [];
+
+// Добавляем маркеры
+objects.forEach(obj=>{
+    const marker = L.marker([obj.centerLat,obj.centerLng],{title:obj.name}).addTo(map);
+    marker.on("click",()=> showInfo(obj));
+    markers.push({obj,marker});
+});
+
+// Отображение карточки
+function showInfo(obj){
+    let ecoClass = {good:"eco-good",medium:"eco-medium",bad:"eco-bad"}[obj.eco];
+    let ecoText = {good:"Хорошее",medium:"Среднее",bad:"Плохое"}[obj.eco];
+    
+    const priorityBadge = `<div class="priority-badge ${obj.priorityCategory.class}">
+        🔔 Приоритет осмотра: ${obj.priorityCategory.level}
+        <br><small>Балл: ${obj.priorityScore}</small>
+    </div>`;
+    
+    document.getElementById("lakeName").innerHTML=`<span class="eco-circle ${ecoClass}"></span> ${obj.name}`;
+    document.getElementById("lakeInfo").innerHTML=`
+        ${priorityBadge}
+        <p><b>Экология:</b> ${ecoText}</p>
+        ${obj.area?`<p><b>Площадь:</b> ${obj.area}</p>`:""}
+        ${obj.depth?`<p><b>Глубина:</b> ${obj.depth}</p>`:""}
+        <p><b>Область:</b> ${obj.region}</p>
+        <p><b>Тип ресурса:</b> ${obj.resourceType}</p>
+        <p><b>Тип воды:</b> ${obj.waterType}</p>
+        <p><b>Наличие фауны:</b> ${obj.fauna?"Да":"Нет"}</p>
+        <p><b>Дата паспорта:</b> ${obj.passportDate}</p>
+        <p><b>Состояние:</b> ${obj.technicalCondition}</p>
+        <p>${obj.description}</p>
+        <button onclick="openPDF('${obj.pdf}')" class="btn-more-info">Открыть паспорт</button>
+    `;
+    document.getElementById("btnMoreInfo").onclick=()=>openFullInfo(obj);
+    document.getElementById("infoPanel").style.display="block";
+    map.setView([obj.centerLat,obj.centerLng],6);
+}
+
+// Полная информация с эко и фото
+function openFullInfo(obj){
+    document.getElementById("infoPanel").style.display="none";
+    let ecoClass = {good:"eco-good",medium:"eco-medium",bad:"eco-bad"}[obj.eco];
+    let ecoText = {good:"Хорошее",medium:"Среднее",bad:"Плохое"}[obj.eco];
+    const ecoHtml=`<p><b>Экология:</b> <span class="eco-circle ${ecoClass}"></span> ${ecoText}</p>`;
+    const priorityScore=(6-obj.technicalCondition)*3+(new Date().getFullYear()-new Date(obj.passportDate).getFullYear());
+    let priority=priorityScore>=12?"Высокий":priorityScore>=6?"Средний":"Низкий";
+    document.getElementById("fullLakeName").innerHTML=obj.name;
+    document.getElementById("fullLakeInfo").innerHTML=ecoHtml+`
+        <p><b>Область:</b> ${obj.region}</p>
+        <p><b>Тип ресурса:</b> ${obj.resourceType}</p>
+        <p><b>Тип воды:</b> ${obj.waterType}</p>
+        <p><b>Наличие фауны:</b> ${obj.fauna?"Да":"Нет"}</p>
+        <p><b>Дата паспорта:</b> ${obj.passportDate}</p>
+        <p><b>Состояние:</b> ${obj.technicalCondition}</p>
+        <p><b>Приоритет обследования:</b> ${priority}</p>
+        <p>${obj.fullDescription}</p>
+    `;
+    const photoContainer=document.getElementById("photoContainer");
+    photoContainer.innerHTML="";
+    obj.photos.forEach(url=>{
+        const img=document.createElement("img");
+        img.src=url;
+        img.classList.add("clickable-photo");
+        img.onclick=()=>openModal(url);
+        photoContainer.appendChild(img);
+    });
+    document.getElementById("fullInfoPanel").style.display="block";
+}
+
+// PDF или заглушка
+function openPDF(pdf){
+    if(pdf){
+        window.open(pdf,"_blank");
+    }else{
+        alert("Паспорт отсутствует.");
+    }
+}
+
+// Модальное фото
+function openModal(src){
+    document.getElementById("modalImage").src=src;
+    document.getElementById("photoModal").style.display="flex";
+}
+document.getElementById("closeModal").onclick=()=>{document.getElementById("photoModal").style.display="none";}
+document.getElementById("btnClose").onclick=()=>{document.getElementById("fullInfoPanel").style.display="none";}
+
+// Тема
+let darkTheme=true;
+document.getElementById("themeToggle").onclick=()=>{
+    darkTheme=!darkTheme;
+    document.body.classList.toggle("light",!darkTheme);
+    if(darkTheme){ darkTiles.addTo(map); lightTiles.remove(); document.getElementById("themeToggle").textContent="🌙"; }
+    else{ lightTiles.addTo(map); darkTiles.remove(); document.getElementById("themeToggle").textContent="☀️"; }
+}
+
+// Открытие/закрытие фильтров
+document.getElementById("filterToggle").onclick=()=>{
+    document.getElementById("filterPanel").classList.toggle("hidden");
+}
+
+// Фильтры и сортировка
+function populateRegions(){
+    const regions=[...new Set(objects.map(o=>o.region))];
+    const select=document.getElementById("filterRegion");
+    regions.forEach(r=>{
+        const option=document.createElement("option");
+        option.value=r; option.textContent=r;
+        select.appendChild(option);
+    });
+}
+populateRegions();
+
+document.getElementById("applyFilters").onclick=applyFilters;
+
+function applyFilters(){
+    const region=document.getElementById("filterRegion").value;
+    const type=document.getElementById("filterType").value;
+    const water=document.getElementById("filterWater").value;
+    const fauna=document.getElementById("filterFauna").value;
+    const dateFrom=document.getElementById("filterDateFrom").value;
+    const dateTo=document.getElementById("filterDateTo").value;
+    const condition=document.getElementById("filterCondition").value;
+    const sortField=document.getElementById("sortField").value;
+    const sortDir=document.getElementById("sortDir").value;
+
+    let filtered=objects.filter(o=>{
+        if(region && o.region!==region) return false;
+        if(type && o.resourceType!==type) return false;
+        if(water && o.waterType!==water) return false;
+        if(fauna && String(o.fauna)!==fauna) return false;
+        if(dateFrom && new Date(o.passportDate)<new Date(dateFrom)) return false;
+        if(dateTo && new Date(o.passportDate)>new Date(dateTo)) return false;
+        if(condition && o.technicalCondition!=condition) return false;
+        return true;
+    });
+
+    filtered.sort((a,b)=>{
+        let valA=a[sortField], valB=b[sortField];
+        if(sortField==="passportDate"){ valA=new Date(valA); valB=new Date(valB); }
+        if(sortField==="fauna"){ valA=String(valA); valB=String(valB); }
+        if(sortField==="priorityScore"){ valA=(6-a.technicalCondition)*3+(new Date().getFullYear()-new Date(a.passportDate).getFullYear()); valB=(6-b.technicalCondition)*3+(new Date().getFullYear()-new Date(b.passportDate).getFullYear()); }
+        if(valA<valB) return sortDir==="asc"? -1:1;
+        if(valA>valB) return sortDir==="asc"?1:-1;
+        return 0;
+    });
+
+    markers.forEach(m=>map.removeLayer(m.marker));
+    markers=[];
+    filtered.forEach(obj=>{
+        const marker=L.marker([obj.centerLat,obj.centerLng],{title:obj.name}).addTo(map);
+        marker.on("click",()=> showInfo(obj));
+        markers.push({obj,marker});
+    });
+}
+
+// Расстояние Левенштейна для нечеткого поиска
+function levenshteinDistance(a,b){
+    const matrix=[];
+    for(let i=0;i<=b.length;i++) matrix[i]=[i];
+    for(let j=0;j<=a.length;j++) matrix[0][j]=j;
+    for(let i=1;i<=b.length;i++){
+        for(let j=1;j<=a.length;j++){
+            if(b.charAt(i-1)===a.charAt(j-1)){
+                matrix[i][j]=matrix[i-1][j-1];
+            }else{
+                matrix[i][j]=Math.min(matrix[i-1][j-1]+1, Math.min(matrix[i][j-1]+1, matrix[i-1][j]+1));
+            }
+        }
+    }
+    return matrix[b.length][a.length];
+}
+
+// Умный поиск
+function smartSearch(query){
+    query=query.toLowerCase().trim();
+    if(!query) return null;
+    
+    // Прямое совпадение
+    let found=objects.find(o=>o.name.toLowerCase()===query);
+    if(found) return found;
+    
+    // Частичное совпадение
+    found=objects.find(o=>o.name.toLowerCase().includes(query));
+    if(found) return found;
+    
+    // Поиск по региону
+    found=objects.find(o=>o.region.toLowerCase().includes(query));
+    if(found) return found;
+    
+    // Поиск по типу
+    found=objects.find(o=>o.resourceType.toLowerCase().includes(query));
+    if(found) return found;
+    
+    // Нечеткий поиск (расстояние Левенштейна)
+    let bestMatch=null;
+    let minDistance=Infinity;
+    objects.forEach(o=>{
+        const dist=levenshteinDistance(query, o.name.toLowerCase());
+        if(dist<minDistance && dist<5){
+            minDistance=dist;
+            bestMatch=o;
+        }
+    });
+    return bestMatch;
+}
+
+// Поиск по кнопке
+document.getElementById("searchButton").onclick=()=>{
+    const query=document.getElementById("searchInput").value;
+    const found=smartSearch(query);
+    if(found){
+        map.setView([found.centerLat,found.centerLng],8);
+        showInfo(found);
+    }else{
+        alert("Объект не найден. Попробуйте изменить запрос.");
+    }
+}
+
+// Поиск по Enter
+document.getElementById("searchInput").addEventListener("keypress", e=>{
+    if(e.key==="Enter"){
+        document.getElementById("searchButton").click();
+    }
+});
+
+// Живой поиск (фильтрация маркеров)
+document.getElementById("searchInput").addEventListener("input", e=>{
+    const val=e.target.value.toLowerCase();
+    if(!val){
+        markers.forEach(m=>m.marker.addTo(map));
+        return;
+    }
+    markers.forEach(m=>{
+        if(m.obj.name.toLowerCase().includes(val) || 
+           m.obj.region.toLowerCase().includes(val) || 
+           m.obj.resourceType.toLowerCase().includes(val)){
+            m.marker.addTo(map);
+        }else{
+            map.removeLayer(m.marker);
+        }
+    });
+});
+
+
+// Показать список приоритетов
+document.getElementById("showPriorityList").onclick = function() {
+    const container = document.getElementById("priorityListContainer");
+    const list = document.getElementById("priorityList");
+    
+    if(container.style.display === "none") {
+        const sorted = [...objects].sort((a,b) => b.priorityScore - a.priorityScore);
+        list.innerHTML = "";
+        sorted.forEach((obj, i) => {
+            const item = document.createElement("div");
+            item.className = "priority-list-item";
+            item.innerHTML = `
+                <span>${i+1}. ${obj.name}</span>
+                <span style="background:${obj.priorityCategory.color}; padding:2px 8px; border-radius:4px; font-size:12px;">${obj.priorityScore}</span>
+            `;
+            item.onclick = () => {
+                map.setView([obj.centerLat, obj.centerLng], 8);
+                showInfo(obj);
+            };
+            list.appendChild(item);
+        });
+        container.style.display = "block";
+        this.textContent = "✖️ Скрыть список";
+    } else {
+        container.style.display = "none";
+        this.textContent = "📋 Список приоритетов";
+    }
+};
+</script>
+</body>
+</html>

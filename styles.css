@@ -1,0 +1,221 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: white;
+    flex-direction: column;
+}
+
+.container {
+    position: relative;
+    text-align: center;
+}
+
+.map-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+.map {
+    width: 1200px;  /* Увеличиваем размер карты еще больше */
+    height: auto;  /* Сохраняем пропорции */
+    border-radius: 10px;  /* Скругление углов карты */
+}
+
+.waterbodies {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 1000px;   /* Радиус круга вокруг карты увеличиваем */
+    height: 900px;   /* Радиус круга вокруг карты увеличиваем */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;  /* Чтобы водоемы не перекрывали карту */
+}
+
+.waterbody {
+    position: absolute;
+    color: rgb(136, 148, 222);
+    font-size: 24px;  /* Увеличиваем размер шрифта для водоемов */
+    font-weight: bold;
+    cursor: pointer;
+    transform-origin: center;
+    transition: transform 0.2s ease;
+}
+
+.waterbody:hover {
+    transform: scale(1.2);  /* Увеличиваем название при наведении */
+    color: #4CAF50;
+}
+
+.buttons {
+    margin-top: 20px;
+}
+
+button {
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    margin: 10px;
+    cursor: pointer;
+    font-size: 18px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #0056b3;
+}
+
+
+
+/* Модалка */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+.modal-content {
+    background: #222;
+    padding: 30px;
+    border-radius: 10px;
+    width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.modal-content input {
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+}
+
+.close-btn {
+    background: red;
+}
+
+.status {
+    margin-top: 15px;
+    font-size: 20px;
+    color: black;
+}
+
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: white;
+    flex-direction: column;
+}
+
+.container {
+    position: relative;
+    text-align: center;
+}
+
+/* КАРТА */
+.map-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+.map {
+    width: 1100px;
+    height: auto;
+    border-radius: 10px;
+}
+
+/* КРУГ С ВОДОЁМАМИ */
+.waterbodies {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    /* уменьшили круг */
+    width: 700px;
+    height: 650px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* НАЗВАНИЯ ВОДОЁМОВ */
+.waterbody {
+    position: absolute;
+    color: rgb(136, 148, 222);
+    font-size: 50px;       /* ← увеличили шрифт */
+    font-weight: bold;
+    cursor: pointer;
+    transform-origin: center;
+    letter-spacing: -1px;  /* ← плотнее текст */
+    transition: transform 0.2s ease;
+}
+
+.waterbody:hover {
+    transform: scale(1.15);
+    color: #4CAF50;
+}
+
+/* КНОПКИ – В ЦЕНТР, В СТОЛБИК */
+.buttons {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;       /* ← кнопки одна под другой */
+    align-items: center;          /* ← по центру */
+    gap: 12px;  
+    margin-top: -200px;                  /* расстояние между кнопками */
+}
+
+button {
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    padding: 16px 35px;
+    font-size: 22px;        /* немного увеличил */
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+    width: 300px;           /* ← одинаковая ширина, красиво */
+}
+
+button:hover {
+    background-color: #0056b3;
+}

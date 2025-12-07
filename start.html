@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Водоемы Казахстана</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+
+        body.light-theme {
+            background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+            color: #1a1a1a;
+        }
+
+        .container {
+            position: relative;
+            text-align: center;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .map-wrapper {
+            position: relative;
+            z-index: 1;
+            background: rgba(40, 40, 40, 0.8);
+            border-radius: 20px;
+            padding: 40px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease;
+        }
+
+        body.light-theme .map-wrapper {
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .map {
+            width: 100%;
+            max-width: 900px;
+            height: auto;
+            border-radius: 15px;
+            opacity: 0.9;
+        }
+
+        .waterbodies {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 900px;
+            height: 900px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .waterbody {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            color: #e0e0e0;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        body.light-theme .waterbody {
+            color: #1a1a1a;
+            text-shadow: 2px 2px 8px rgba(255, 255, 255, 0.9);
+        }
+
+        .waterbody .bg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(60, 60, 60, 0.6);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: -1;
+            width: 100%;
+            height: 100%;
+            transition: background 0.5s ease, border-color 0.5s ease;
+        }
+
+        body.light-theme .waterbody .bg {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .waterbody:hover {
+            color: #ffffff;
+            text-shadow: 2px 2px 12px rgba(255, 255, 255, 0.5);
+        }
+
+        body.light-theme .waterbody:hover {
+            color: #000000;
+            text-shadow: 2px 2px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .waterbody:hover .bg {
+            background: rgba(80, 80, 80, 0.8);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        body.light-theme .waterbody:hover .bg {
+            background: rgba(230, 230, 230, 1);
+            border-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .buttons {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+        }
+
+        button {
+            background: linear-gradient(135deg, #3a3a3a 0%, #1f1f1f 100%);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 15px 15px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 300px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        body.light-theme button {
+            background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 100%);
+            color: #1a1a1a;
+            border-color: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            border-color: rgba(255, 255, 255, 0.5);
+            background: linear-gradient(135deg, #4a4a4a 0%, #2f2f2f 100%);
+        }
+
+        body.light-theme button:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            border-color: rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, #f5f5f5 0%, #d0d0d0 100%);
+        }
+
+        .status {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            padding: 12px 25px;
+            background: rgba(50, 50, 50, 0.8);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 11;
+            transition: background 0.5s ease, border-color 0.5s ease;
+        }
+
+        body.light-theme .status {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.2);
+            color: #1a1a1a;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 100;
+            background: rgba(50, 50, 50, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        body.light-theme .theme-toggle {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* МОДАЛЬНЫЕ ОКНА */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            padding: 40px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+            animation: slideIn 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: background 0.5s ease, border-color 0.5s ease;
+        }
+
+        body.light-theme .modal-content {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+            border-color: rgba(0, 0, 0, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        body.light-theme .modal-content h2 {
+            color: #1a1a1a;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-content h2 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .modal-content input {
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(60, 60, 60, 0.8);
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        body.light-theme .modal-content input {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.2);
+            color: #1a1a1a;
+        }
+
+        .modal-content input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        body.light-theme .modal-content input::placeholder {
+            color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.6);
+            background: rgba(70, 70, 70, 0.9);
+        }
+
+        body.light-theme .modal-content input:focus {
+            border-color: rgba(0, 0, 0, 0.4);
+            background: rgba(245, 245, 245, 1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            width: auto;
+        }
+
+        .close-btn {
+            background: linear-gradient(135deg, #4a4a4a 0%, #2a2a2a 100%);
+            margin-top: 10px;
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .close-btn:hover {
+            background: linear-gradient(135deg, #5a5a5a 0%, #3a3a3a 100%);
+        }
+
+        .switch-mode {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            margin-top: 10px;
+            transition: color 0.5s ease;
+        }
+
+        body.light-theme .switch-mode {
+            color: rgba(0, 0, 0, 0.6);
+        }
+
+        .switch-mode a {
+            color: #e0e0e0;
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        body.light-theme .switch-mode a {
+            color: #1a1a1a;
+        }
+
+        .switch-mode a:hover {
+            color: #ffffff;
+        }
+
+        body.light-theme .switch-mode a:hover {
+            color: #000000;
+        }
+
+        .password-requirements {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            background: rgba(20, 20, 20, 0.6);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.5s ease;
+        }
+
+        body.light-theme .password-requirements {
+            color: rgba(0, 0, 0, 0.7);
+            background: rgba(240, 240, 240, 0.8);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему">🌓</button>
+    
+    <div class="container">
+        <div class="map-wrapper">
+            <img src="your-image.png" alt="Карта Казахстана" class="map">
+        </div>
+
+        <div class="waterbodies">
+            <span class="waterbody" data-angle="0" style="transform: rotate(0deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(0deg); position: relative;">Балхаш</span>
+            </span>
+            <span class="waterbody" data-angle="18" style="transform: rotate(18deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-18deg); position: relative;">Зайсан</span>
+            </span>
+            <span class="waterbody" data-angle="36" style="transform: rotate(36deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-36deg); position: relative;">Алаколь</span>
+            </span>
+            <span class="waterbody" data-angle="54" style="transform: rotate(54deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-54deg); position: relative;">Тенгиз</span>
+            </span>
+            <span class="waterbody" data-angle="72" style="transform: rotate(72deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-72deg); position: relative;">Маркаколь</span>
+            </span>
+            <span class="waterbody" data-angle="90" style="transform: rotate(90deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-90deg); position: relative;">Селетытениз</span>
+            </span>
+            <span class="waterbody" data-angle="108" style="transform: rotate(108deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-108deg); position: relative;">Копа</span>
+            </span>
+            <span class="waterbody" data-angle="126" style="transform: rotate(126deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-126deg); position: relative;">Сары-Шаган</span>
+            </span>
+            <span class="waterbody" data-angle="144" style="transform: rotate(144deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-144deg); position: relative;">Кургальджин</span>
+            </span>
+            <span class="waterbody" data-angle="162" style="transform: rotate(162deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-162deg); position: relative;">Шалкар</span>
+            </span>
+            <span class="waterbody" data-angle="180" style="transform: rotate(180deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-180deg); position: relative;">Каспийское море</span>
+            </span>
+            <span class="waterbody" data-angle="198" style="transform: rotate(198deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-198deg); position: relative;">Аральское море</span>
+            </span>
+            <span class="waterbody" data-angle="216" style="transform: rotate(216deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-216deg); position: relative;">Иртыш</span>
+            </span>
+            <span class="waterbody" data-angle="234" style="transform: rotate(234deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-234deg); position: relative;">Ишим</span>
+            </span>
+            <span class="waterbody" data-angle="252" style="transform: rotate(252deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-252deg); position: relative;">Урал</span>
+            </span>
+            <span class="waterbody" data-angle="270" style="transform: rotate(270deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-270deg); position: relative;">Сырдарья</span>
+            </span>
+            <span class="waterbody" data-angle="288" style="transform: rotate(288deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-288deg); position: relative;">Или</span>
+            </span>
+            <span class="waterbody" data-angle="306" style="transform: rotate(306deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-306deg); position: relative;">Чу</span>
+            </span>
+            <span class="waterbody" data-angle="324" style="transform: rotate(324deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-324deg); position: relative;">Бухтарминское вдхр.</span>
+            </span>
+            <span class="waterbody" data-angle="342" style="transform: rotate(342deg) translateX(450px);">
+                <span class="bg"></span>
+                <span class="text" style="display: inline-block; transform: rotate(-342deg); position: relative;">Капчагайское вдхр.</span>
+            </span>
+        </div>
+
+        <div class="buttons">
+            <button onclick="openMap()">🗺️ Открыть карту</button>
+            <button onclick="showTextFormat()">📝 Текстовый формат</button>
+            <button onclick="openAuth()">🔐 Вход</button>
+            <button onclick="emptyFunction()">⚙️ Дополнительно</button>
+        </div>
+
+        <div id="userStatus" class="status">Вы не вошли</div>
+
+        <!-- МОДАЛЬНОЕ ОКНО ВХОДА -->
+        <div id="loginModal" class="modal">
+            <div class="modal-content">
+                <h2>Вход</h2>
+                <input type="text" id="loginEmail" placeholder="Введите email">
+                <input type="password" id="loginPassword" placeholder="Введите пароль">
+                <div class="modal-buttons">
+                    <button onclick="login()">Войти</button>
+                </div>
+                <button onclick="closeModal('loginModal')" class="close-btn">Закрыть</button>
+                <div class="switch-mode">
+                    Нет аккаунта? <a onclick="switchToRegister()">Зарегистрироваться</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- МОДАЛЬНОЕ ОКНО РЕГИСТРАЦИИ -->
+        <div id="registerModal" class="modal">
+            <div class="modal-content">
+                <h2>Регистрация</h2>
+                <input type="text" id="registerEmail" placeholder="Email (должен заканчиваться на @vfvf.com)">
+                <input type="password" id="registerPassword" placeholder="Введите пароль">
+                <div class="password-requirements">
+                    <strong>Требования к паролю:</strong><br>
+                    • Минимум 8 символов<br>
+                    • Заглавная буква (A-Z)<br>
+                    • Маленькая буква (a-z)<br>
+                    • Цифра (0-9)<br>
+                    • Спецсимвол (!@#$%^&*)
+                </div>
+                <div class="modal-buttons">
+                    <button onclick="register()">Зарегистрироваться</button>
+                </div>
+                <button onclick="closeModal('registerModal')" class="close-btn">Закрыть</button>
+                <div class="switch-mode">
+                    Уже есть аккаунт? <a onclick="switchToLogin()">Войти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// Хранилище пользователей (в памяти, без localStorage)
+let users = {};
+let currentUser = null;
+
+/*==============================
+  МОДАЛЬНЫЕ ОКНА
+==============================*/
+function openAuth() {
+    document.getElementById("loginModal").style.display = "flex";
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = "none";
+}
+
+function switchToRegister() {
+    closeModal('loginModal');
+    document.getElementById("registerModal").style.display = "flex";
+}
+
+function switchToLogin() {
+    closeModal('registerModal');
+    document.getElementById("loginModal").style.display = "flex";
+}
+
+/*==============================
+  ПРОВЕРКА ПАРОЛЯ
+==============================*/
+function validatePassword(password) {
+    const errors = [];
+
+    if (password.length < 8) {
+        errors.push("Пароль должен содержать минимум 8 символов");
+    }
+
+    if (!/[A-Z]/.test(password)) {
+        errors.push("В пароле должна быть хотя бы одна заглавная буква (A-Z)");
+    }
+
+    if (!/[a-z]/.test(password)) {
+        errors.push("В пароле должна быть хотя бы одна маленькая буква (a-z)");
+    }
+
+    if (!/[0-9]/.test(password)) {
+        errors.push("В пароле должна быть хотя бы одна цифра");
+    }
+
+    if (!/[!@#$%^&*(),.?":{}|<>_\-+=/\\]/.test(password)) {
+        errors.push("В пароле должен быть хотя бы один спецсимвол");
+    }
+
+    if (/^[0-9]+$/.test(password)) {
+        errors.push("Пароль не может состоять только из цифр");
+    }
+
+    if (/^[A-Za-z]+$/.test(password)) {
+        errors.push("Пароль не может состоять только из букв");
+    }
+
+    return errors;
+}
+
+/*==============================
+  ПРОВЕРКА EMAIL
+==============================*/
+function validateEmail(email) {
+    return email.endsWith("@vfvf.com");
+}
+
+/*==============================
+  РЕГИСТРАЦИЯ
+==============================*/
+function register() {
+    const email = document.getElementById("registerEmail").value.trim();
+    const pass = document.getElementById("registerPassword").value.trim();
+
+    if (!email || !pass) {
+        return alert("Заполните все поля!");
+    }
+
+    if (!validateEmail(email)) {
+        return alert('Email должен заканчиваться на "@vfvf.com"');
+    }
+
+    const passErrors = validatePassword(pass);
+    if (passErrors.length > 0) {
+        return alert("Ошибки пароля:\n\n" + passErrors.join("\n"));
+    }
+
+    if (users[email]) {
+        return alert("Такой пользователь уже существует!");
+    }
+
+    const role = email === "admin@vfvf.com" ? "admin" : "user";
+    users[email] = { password: pass, role };
+
+    alert("✅ Регистрация успешна! Теперь можете войти.");
+    closeModal('registerModal');
+    
+    // Очищаем поля
+    document.getElementById("registerEmail").value = "";
+    document.getElementById("registerPassword").value = "";
+}
+
+/*==============================
+  ВХОД
+==============================*/
+function login() {
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass = document.getElementById("loginPassword").value.trim();
+
+    if (!email || !pass) {
+        return alert("Заполните все поля!");
+    }
+
+    if (!users[email]) {
+        return alert("❌ Пользователь не найден!");
+    }
+
+    if (users[email].password !== pass) {
+        return alert("❌ Неверный пароль!");
+    }
+
+    currentUser = users[email];
+    updateStatus();
+
+    alert("✅ Вы вошли как " + users[email].role.toUpperCase());
+    closeModal('loginModal');
+    
+    // Очищаем поля
+    document.getElementById("loginEmail").value = "";
+    document.getElementById("loginPassword").value = "";
+}
+
+/*==============================
+  ПЕРЕКЛЮЧЕНИЕ ТЕМЫ
+==============================*/
+function toggleTheme() {
+    document.body.classList.toggle('light-theme');
+    const isLight = document.body.classList.contains('light-theme');
+    document.querySelector('.theme-toggle').textContent = isLight ? '🌙' : '☀️';
+}
+
+/*==============================
+  СТАТУС ПОЛЬЗОВАТЕЛЯ
+==============================*/
+function updateStatus() {
+    const box = document.getElementById("userStatus");
+
+    if (!currentUser) {
+        box.textContent = "Вы не вошли";
+        return;
+    }
+    box.textContent = `✅ Вошли как: ${currentUser.role.toUpperCase()}`;
+}
+
+/*==============================
+  ВРАЩЕНИЕ ВОДОЁМОВ С ГОРИЗОНТАЛЬНЫМ ТЕКСТОМ
+==============================*/
+function rotateWaterbodies() {
+    const container = document.querySelector('.waterbodies');
+    const waterbodies = document.querySelectorAll('.waterbody');
+    let angle = 0;
+    
+    setInterval(() => {
+        angle += 0.1; // скорость вращения
+        container.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
+        
+        // Компенсируем вращение для текста и фона
+        waterbodies.forEach((waterbody) => {
+            const textSpan = waterbody.querySelector('.text');
+            const bgSpan = waterbody.querySelector('.bg');
+            const initialAngle = parseFloat(waterbody.getAttribute('data-angle')) || 0;
+            const compensateAngle = -angle - initialAngle;
+            
+            textSpan.style.transform = `rotate(${compensateAngle}deg)`;
+            bgSpan.style.transform = `translate(-50%, -50%) rotate(${compensateAngle}deg)`;
+        });
+    }, 16); // ~60 FPS
+}
+
+// Запускаем вращение при загрузке
+rotateWaterbodies();
+
+/*==============================
+  КНОПКИ
+==============================*/
+function openMap() {
+    window.location.href = 'index.html';
+}
+
+function showTextFormat() {
+  window.location.href = 'text.html';
+}
+
+function emptyFunction() {
+    alert('⚙️ Эта функция пока в разработке.');
+}
+
+// Инициализация
+updateStatus();
+</script>
+</body>
+</html>

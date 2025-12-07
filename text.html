@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отзывы об объектах</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Исправленная ссылка на Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Основные стили */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Стили для светлой темы */
+        body.light {
+            background-color: #f4f4f4;
+            color: #333;
+        }
+
+        /* Стили для темной темы */
+        body.dark {
+            background-color: #121212;
+            color: #ddd;
+        }
+
+        .container {
+            display: grid;
+            grid-template-areas: 
+                "header header"
+                "info stats"
+                "reviews reviews";
+            grid-template-columns: 2fr 1fr;
+            grid-template-rows: auto 1fr 300px;
+            gap: 20px;
+            width: 80%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            grid-area: header;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        /* Строка поиска - увеличена ширина */
+        input {
+            padding: 12px;
+            font-size: 16px;
+            width: 550px;
+            border: 2px solid #ddd;
+            border-radius: 30px;
+            transition: all 0.3s;
+        }
+
+        /* Светлая тема - строка поиска */
+        .light input {
+            background-color: #fff;
+            color: #333;
+        }
+
+        /* Темная тема - строка поиска */
+        .dark input {
+            background-color: #333;
+            color: #fff;
+            border-color: #555;
+        }
+
+        input:focus {
+            border-color: #007BFF;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border-radius: 30px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Кнопка смены темы с иконками */
+        #theme-toggle {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            background-color: #333;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            transition: background-color 0.3s;
+        }
+
+        #theme-toggle:hover {
+            background-color: #555;
+        }
+
+        #theme-toggle i {
+            font-size: 24px;
+        }
+
+        #object-info {
+            grid-area: info;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .light #object-info, .light #review-statistics, .light #reviews {
+            background-color: #fff;
+            color: #333;
+        }
+
+        .dark #object-info, .dark #review-statistics, .dark #reviews {
+            background-color: #333;
+            color: #ddd;
+        }
+
+        #review-statistics {
+            grid-area: stats;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        #reviews {
+            grid-area: reviews;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+            max-height: 300px;
+        }
+
+        .review {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            background-color: white;
+            border-radius: 5px;
+        }
+
+        .dark .review {
+            background-color: #444;
+            border-color: #555;
+        }
+
+        .review-header {
+            font-weight: bold;
+        }
+
+        .review-body {
+            margin-top: 5px;
+        }
+
+        #review-form {
+            margin-top: 20px;
+            padding: 30px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .light #review-form {
+            background-color: #fff;
+            color: #333;
+        }
+
+        .dark #review-form {
+            background-color: #444;
+            color: #ddd;
+        }
+
+        #review-form input, #review-form textarea {
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 16px;
+            background-color: #f7f7f7;
+            border: 1px solid #ddd;
+            color: inherit;
+            border-radius: 5px;
+        }
+
+        .light #review-form input {
+            background-color: white;
+            color: #333;
+        }
+
+        .dark #review-form input {
+            background-color: #333;
+            color: #fff;
+        }
+
+        .light #review-form textarea {
+            background-color: white;
+            color: #333;
+        }
+
+        .dark #review-form textarea {
+            background-color: #333;
+            color: #fff;
+        }
+
+        #review-form button {
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            font-size: 16px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .star-rating {
+            display: flex;
+            justify-content: left;
+            margin: 10px 0;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .star-rating input {
+            display: none;
+        }
+
+        .star-rating label {
+            font-size: 30px;
+            color: #ddd;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: #ffc107;
+        }
+
+        .star-rating label.active {
+            color: #ffc107;
+        }
+
+        h2 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body class="light">
+    <div class="container">
+        <header>
+            <h1>Поиск объекта</h1>
+            <div>
+                <button id="theme-toggle" onclick="toggleTheme()">
+                    <i id="theme-icon" class="fas fa-sun"></i>
+                </button>
+            </div>
+            <div style="display: flex; align-items: center;">
+                <input type="text" id="object-input" placeholder="Введите объект..." />
+                <button onclick="fetchData()">Поиск</button>
+            </div>
+        </header>
+        
+        <section id="object-info">
+            <h2>Краткая информация об объекте</h2>
+            <p id="info">Введите название объекта для получения информации.</p>
+        </section>
+        
+        <section id="review-statistics">
+            <h2>Статистика замечаний</h2>
+            <canvas id="stats-chart"></canvas>
+        </section>
+
+        <section id="reviews">
+            <h2>Замечания и отзывы</h2>
+            <div id="reviews-list">Замечания будут отображены здесь.</div>
+        </section>
+
+        <section id="review-form">
+            <h2>Оставить отзыв</h2>
+            <input type="text" id="review-specialty" placeholder="Ваша специальность (например: Эколог, Инженер)" />
+            <input type="text" id="review-author" placeholder="Ваше имя" />
+            <textarea id="review-text" placeholder="Ваше замечание..."></textarea>
+
+            <!-- Система оценки звезд -->
+            <div class="star-rating">
+                <input type="radio" id="star5" name="rating" value="5" onclick="updateStars(5)">
+                <label for="star5">&#9733;</label>
+                <input type="radio" id="star4" name="rating" value="4" onclick="updateStars(4)">
+                <label for="star4">&#9733;</label>
+                <input type="radio" id="star3" name="rating" value="3" onclick="updateStars(3)">
+                <label for="star3">&#9733;</label>
+                <input type="radio" id="star2" name="rating" value="2" onclick="updateStars(2)">
+                <label for="star2">&#9733;</label>
+                <input type="radio" id="star1" name="rating" value="1" onclick="updateStars(1)">
+                <label for="star1">&#9733;</label>
+            </div>
+            <button onclick="submitReview()">Отправить отзыв</button>
+        </section>
+    </div>
+
+    <script>
+        let currentRating = 0;
+
+        function updateStars(rating) {
+            currentRating = rating;
+            const stars = document.querySelectorAll('.star-rating label');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        const data = {
+            "балхаш": {
+                info: "Балхаш — одно из крупнейших озер Казахстана, знаменитое своим уникальным химическим составом и рыболовными угодьями.",
+                reviews: [
+                    { author: "Эколог: Ирина П.", text: "Повышенные уровни загрязнения в воде, необходимо усилить контроль за водными ресурсами.", rating: 3 },
+                    { author: "Инженер: Алексей Г.", text: "Нужна модернизация водозаборных систем для повышения эффективности очистки воды.", rating: 4 },
+                    { author: "Эколог: Сергей М.", text: "Низкий уровень кислорода в некоторых районах озера. Требуется улучшение экосистемы водоемов.", rating: 2 },
+                ],
+            },
+            "каспий": {
+                info: "Каспийское море — крупнейшее в мире озеро, расположенное между Европой и Азией. Его побережье обвивает несколько стран, включая Россию, Казахстан, Туркмению и другие.",
+                reviews: [
+                    { author: "Эколог: Ольга С.", text: "Необходимо снизить уровень загрязнения нефтехимическими веществами. Отсутствие очистных сооружений на некоторых побережьях.", rating: 2 },
+                    { author: "Эколог: Дмитрий К.", text: "Уровень воды в Каспийском море снижается, что вызывает проблемы с экосистемой прибрежных зон.", rating: 3 },
+                    { author: "Инженер: Виктор Н.", text: "Нужны работы по стабилизации береговой линии и защите от эрозии. Это важная задача для защиты инфраструктуры.", rating: 4 },
+                ],
+            },
+            "бахтурминская гэс": {
+                info: "Бахтурминская ГЭС — гидроэлектростанция, расположенная на реке Иртыш в Казахстане. Объект играет ключевую роль в производстве электроэнергии в регионе.",
+                reviews: [
+                    { author: "Инженер: Иван Л.", text: "Необходимо улучшить систему водоснабжения для улучшения работы турбин, а также повысить безопасность водопроводных линий.", rating: 3 },
+                    { author: "Работник: Павел К.", text: "Техническое состояние водозаборных сооружений требует срочного внимания. Проблемы с утечками воды.", rating: 4 },
+                    { author: "Техник: Андрей Р.", text: "Нужна модернизация системы управления насосами для повышения их энергоэффективности.", rating: 5 },
+                ],
+            },
+            "аральское море": {
+                info: "Аральское море — одно из крупнейших озер Центральной Азии, на протяжении десятилетий страдает от сильного экологического кризиса.",
+                reviews: [
+                    { author: "Эколог: Лариса П.", text: "Аральское море продолжает высыхать, что имеет катастрофические последствия для экосистемы региона.", rating: 1 },
+                    { author: "Инженер: Алексей М.", text: "Необходимы срочные меры по восстановлению экосистемы, проект по водозабору должен быть пересмотрен.", rating: 2 },
+                    { author: "Работник: Дмитрий В.", text: "Строительство экологически безопасных каналов для восстановления уровня воды — важная задача.", rating: 3 },
+                ],
+            },
+        };
+
+        let chartInstance = null;
+
+        function fetchData() {
+            const objectName = document.getElementById("object-input").value.toLowerCase();
+            const objectInfo = document.getElementById("info");
+            const reviewsList = document.getElementById("reviews-list");
+            const statsChart = document.getElementById("stats-chart");
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            if (data[objectName]) {
+                objectInfo.textContent = data[objectName].info;
+
+                const ratings = data[objectName].reviews.map(review => review.rating);
+                const ratingCounts = [0, 0, 0, 0, 0];
+                ratings.forEach(rating => ratingCounts[rating - 1]++);
+
+                chartInstance = new Chart(statsChart, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1', '2', '3', '4', '5'],
+                        datasets: [{
+                            label: 'Количество замечаний по оценке',
+                            data: ratingCounts,
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+
+                reviewsList.innerHTML = "";
+                data[objectName].reviews.forEach(review => {
+                    const reviewElement = document.createElement("div");
+                    reviewElement.classList.add("review");
+                    reviewElement.innerHTML = `
+                        <div class="review-header">${review.author} (Оценка: ${review.rating})</div>
+                        <div class="review-body">${review.text}</div>
+                    `;
+                    reviewsList.appendChild(reviewElement);
+                });
+            } else {
+                objectInfo.textContent = "Информация об объекте не найдена.";
+                reviewsList.innerHTML = "";
+            }
+        }
+
+        function submitReview() {
+            const objectName = document.getElementById("object-input").value.toLowerCase();
+            const specialty = document.getElementById("review-specialty").value;
+            const author = document.getElementById("review-author").value;
+            const text = document.getElementById("review-text").value;
+
+            if (currentRating === 0) {
+                alert("Пожалуйста, выберите оценку.");
+                return;
+            }
+
+            const fullAuthor = specialty ? `${specialty}: ${author}` : author;
+            const newReview = { author: fullAuthor, text: text, rating: currentRating };
+
+            if (data[objectName]) {
+                data[objectName].reviews.push(newReview);
+                fetchData();
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle("dark");
+            document.body.classList.toggle("light");
+
+            // Меняем иконку на кнопке
+            const themeIcon = document.getElementById("theme-icon");
+            if (document.body.classList.contains("dark")) {
+                themeIcon.classList.remove("fa-sun");
+                themeIcon.classList.add("fa-moon");
+            } else {
+                themeIcon.classList.remove("fa-moon");
+                themeIcon.classList.add("fa-sun");
+            }
+        }
+    </script>
+</body>
+</html>
